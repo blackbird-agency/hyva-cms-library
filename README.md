@@ -21,6 +21,13 @@ No manipulations required, instant use after installation.
   Heroicons Solid), with a name search across all of them. Icons overridden or made
   inconsistent by the theme(s) in context are flagged directly in the picker.
 
+### Editor enhancements
+
+- **Theme colours** : swatches of the project palette under every colour field of the editor, shown in the theme of
+  the store view being previewed.
+- **Rich text colour** : a "Text color" button in the rich text toolbar colours part of a selection, with the same
+  swatches; the coloured text is kept on render.
+
 ### CMS elements
 
 - **Incrementer** : an animated counter, with configurable value, unit, label and animation speed.
@@ -92,6 +99,15 @@ bin/magento cache:clean hyva_cms
 **[docs/icon_picker.md](docs/icon_picker.md)** covers the rest: using the field in a component,
 theme icons and overrides, declaring your own icon sets, the multi-theme badges, graceful
 degradation, and cache behaviour.
+
+### Theme colours
+
+The module ships no palette: each project declares its swatches, CSS variables of its themes such as
+`var(--color-primary)`, in the `etc/adminhtml/di.xml` of one of its modules. The editor shows the colours of the
+previewed theme, read from its `web/tailwind/tailwind.browser-jit.css` (Tailwind v4 compiler of Hyvä CMS).
+
+**[docs/theme_colors.md](docs/theme_colors.md)** covers the palette configuration, where the colours shown come
+from, the rendering of coloured text, and the requirements.
 
 ## Support
 
