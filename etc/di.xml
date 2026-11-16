@@ -31,4 +31,10 @@
             </argument>
         </arguments>
     </type>
+
+    <type name="Hyva\CmsLiveviewEditor\Block\Element">
+        <arguments>
+            <argument name="escaper" xsi:type="object">Blackbird\HyvaCmsLibrary\Model\RichTextEscaper</argument>
+        </arguments>
+    </type>
 </config>
