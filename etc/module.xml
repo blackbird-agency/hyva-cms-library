@@ -4,6 +4,7 @@
         <sequence>
             <module name="Hyva_CmsBase"/>
             <module name="Hyva_CmsLiveviewEditor"/>
+            <module name="Hyva_CmsTailwindJit"/>
         </sequence>
     </module>
 </config>

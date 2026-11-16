@@ -13,6 +13,7 @@
         "php": "^8.2",
         "magento/framework": "*",
         "hyva-themes/commerce-module-cms": "^1.2.1",
+        "hyva-themes/magento2-cms-tailwind-jit": "^2.0",
         "php-ffmpeg/php-ffmpeg": "^1.4"
     },
     "license": [

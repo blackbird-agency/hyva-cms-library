@@ -11,6 +11,8 @@
                    template="Blackbird_HyvaCmsLibrary::field-types/file-uploader-handler.phtml"/>
             <block name="icon-picker-handler"
                    template="Blackbird_HyvaCmsLibrary::field-types/icon-picker-handler.phtml"/>
+            <block name="blackbird-color-swatches"
+                   template="Blackbird_HyvaCmsLibrary::color-swatches.phtml"/>
         </referenceContainer>
     </body>
 </page>

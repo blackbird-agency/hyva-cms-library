@@ -1,0 +1,250 @@
+<?php
+
+declare(strict_types=1);
+
+use Blackbird\HyvaCmsLibrary\ViewModel\ColorSwatches;
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\HyvaCsp;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+/** @var HyvaCsp $hyvaCsp */
+
+/** @var ColorSwatches $colorSwatches */
+$colorSwatches = $viewModels->require(ColorSwatches::class);
+$jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR;
+?>
+<script>
+    (() => {
+        'use strict';
+
+        const SWATCHES = <?= /** @noEscape */ json_encode($colorSwatches->getSwatches(), $jsonFlags) ?>;
+        const STORE_THEMES = <?= /** @noEscape */ json_encode((object) $colorSwatches->getStoreThemes(), $jsonFlags) ?>;
+        const GROUP_LABEL = <?= /** @noEscape */ json_encode((string) __('Theme colours'), $jsonFlags) ?>;
+        const DECORATED = 'data-color-swatches';
+        const PREVIEW_ID = 'liveview-preview-canvas-iframe';
+        const NO_COLOR = 'repeating-linear-gradient(-45deg,#0000 0 4px,#0003 0 8px)';
+
+        window.blackbirdHyvaCmsColors = { swatches: SWATCHES, groupLabel: GROUP_LABEL };
+
+        function previewStoreCode() {
+            const preview = document.getElementById(PREVIEW_ID);
+            const url = preview?.getAttribute('data-src') || preview?.getAttribute('src') || '';
+            try {
+                return new URL(url, location.href).searchParams.get('___store') || '';
+            } catch (error) {
+                return '';
+            }
+        }
+
+        const tokensByTheme = new Map();
+
+        function substitute(value, variables) {
+            let result = value.trim();
+            for (let depth = 0; depth < 10 && result.includes('var('); depth++) {
+                result = result.replace(
+                    /var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/g,
+                    (match, name, fallback) => variables[name] ?? fallback ?? match
+                );
+            }
+            return result;
+        }
+
+        function themeTokens() {
+            const theme = STORE_THEMES[previewStoreCode()] || '';
+            if (tokensByTheme.has(theme)) {
+                return tokensByTheme.get(theme);
+            }
+            const source = (theme && window.tailwindCSS?.configForTheme?.(theme)) || '';
+            const variables = {};
+            for (const [, name, value] of source.matchAll(/(--[\w-]+)\s*:\s*([^;}]+)/g)) {
+                variables[name] = value.trim();
+            }
+            const colors = {};
+            Object.keys(variables).filter((name) => name.startsWith('--color-')).forEach((name) => {
+                colors[name] = substitute(variables[name], variables);
+            });
+            const tokens = { variables, colors };
+            if (source) {
+                tokensByTheme.set(theme, tokens);
+            }
+            return tokens;
+        }
+
+        function tokenColor(value, tokens) {
+            const color = substitute(value, tokens.variables);
+            return !color.includes('var(') && CSS.supports('color', color) ? color : '';
+        }
+
+        function frameColor(value) {
+            let doc = null;
+            try {
+                doc = document.getElementById(PREVIEW_ID)?.contentDocument;
+            } catch (error) {
+                return '';
+            }
+            if (!doc?.body) {
+                return '';
+            }
+            const probe = doc.createElement('span');
+            probe.style.backgroundColor = value;
+            doc.body.appendChild(probe);
+            const color = doc.defaultView.getComputedStyle(probe).backgroundColor;
+            probe.remove();
+            return color === 'rgba(0, 0, 0, 0)' ? '' : color;
+        }
+
+        function resolveColor(value, tokens) {
+            return value ? tokenColor(value, tokens) || frameColor(value) : '';
+        }
+
+        function paintSwatch(swatch, tokens) {
+            swatch.style.background = resolveColor(swatch.getAttribute('data-color-swatch'), tokens) || NO_COLOR;
+            swatch.setAttribute(DECORATED, 'swatch');
+        }
+
+        const appliedTokens = new WeakMap();
+
+        function setTokens(element, tokens) {
+            if (appliedTokens.get(element) === tokens) {
+                return;
+            }
+            appliedTokens.set(element, tokens);
+            Array.from(element.style).filter((name) => name.startsWith('--color-'))
+                .forEach((name) => element.style.removeProperty(name));
+            Object.entries(tokens.colors).forEach(([name, value]) => element.style.setProperty(name, value));
+        }
+
+        function markSelected(group, value) {
+            group.querySelectorAll('[data-color-swatch]').forEach((swatch) => {
+                const selected = swatch.getAttribute('data-color-swatch') === value.trim();
+                swatch.setAttribute('aria-pressed', String(selected));
+                swatch.style.outline = selected ? '2px solid #1f2937' : 'none';
+            });
+        }
+
+        function syncField(field, tokens, value) {
+            const chip = field.querySelector('label span[aria-hidden="true"]');
+            if (chip) {
+                setTokens(chip, tokens);
+            }
+            const picker = field.querySelector('input[type="color"]');
+            const color = resolveColor(value, tokens);
+            if (picker && /^#[0-9a-f]{6}$/i.test(color)) {
+                picker.value = color.toLowerCase();
+            }
+        }
+
+        function fieldValue(field) {
+            return field.querySelector('.input-group input[type="text"]')?.value ?? '';
+        }
+
+        function createSwatchGroup(input) {
+            const tokens = themeTokens();
+            const group = document.createElement('div');
+            group.setAttribute('role', 'group');
+            group.setAttribute('aria-label', GROUP_LABEL);
+            group.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;';
+            SWATCHES.forEach(({ label, value }) => {
+                const swatch = document.createElement('button');
+                swatch.type = 'button';
+                swatch.title = label;
+                swatch.setAttribute('aria-label', label);
+                swatch.setAttribute('data-color-swatch', value);
+                swatch.style.cssText = 'width:24px;height:24px;border-radius:4px;cursor:pointer;' +
+                    'border:1px solid rgba(0,0,0,.2);outline-offset:2px;';
+                swatch.addEventListener('click', () => {
+                    input.value = value;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                });
+                paintSwatch(swatch, tokens);
+                group.appendChild(swatch);
+            });
+            return group;
+        }
+
+        function decorateField(field) {
+            field.setAttribute(DECORATED, 'field');
+            const input = field.querySelector('.input-group input[type="text"]');
+            if (!input) {
+                return;
+            }
+
+            const group = SWATCHES.length ? createSwatchGroup(input) : null;
+            if (group) {
+                field.querySelector('.input-group').after(group);
+            }
+
+            const refresh = (value) => {
+                if (group) {
+                    markSelected(group, value);
+                }
+                syncField(field, themeTokens(), value);
+            };
+            // The native picker and the undo history set the value through Alpine, without an input event
+            const data = window.Alpine?.$data?.(field);
+            if (data && 'value' in data) {
+                window.Alpine.effect(() => refresh(String(data.value ?? '')));
+            } else {
+                input.addEventListener('input', () => refresh(input.value));
+                refresh(input.value);
+            }
+        }
+
+        function paintAll() {
+            const tokens = themeTokens();
+            document.querySelectorAll('[data-color-swatch]').forEach((swatch) => paintSwatch(swatch, tokens));
+            document.querySelectorAll(`[${DECORATED}="field"]`)
+                .forEach((field) => syncField(field, tokens, fieldValue(field)));
+            document.querySelectorAll(`[${DECORATED}="richtext"]`).forEach((editor) => setTokens(editor, tokens));
+        }
+
+        function scan() {
+            document.querySelectorAll(`.field-container:has(input[type="color"]):not([${DECORATED}])`)
+                .forEach(decorateField);
+
+            const freshSwatches = document.querySelectorAll(`[data-color-swatch]:not([${DECORATED}])`);
+            if (freshSwatches.length) {
+                const tokens = themeTokens();
+                freshSwatches.forEach((swatch) => paintSwatch(swatch, tokens));
+            }
+
+            // On the parent: ProseMirror watches the attributes of its own element
+            document.querySelectorAll('.ProseMirror').forEach((editor) => {
+                const container = editor.parentElement;
+                if (container && !container.hasAttribute(DECORATED)) {
+                    container.setAttribute(DECORATED, 'richtext');
+                    setTokens(container, themeTokens());
+                }
+            });
+
+            const preview = document.getElementById(PREVIEW_ID);
+            if (preview && !preview.hasAttribute(DECORATED)) {
+                preview.setAttribute(DECORATED, 'preview');
+                preview.addEventListener('load', paintAll);
+                new MutationObserver(paintAll).observe(preview, { attributeFilter: ['src', 'data-src'] });
+                paintAll();
+            }
+        }
+
+        let scanScheduled = false;
+        new MutationObserver((mutations) => {
+            if (scanScheduled || !mutations.some((mutation) => mutation.addedNodes.length)) {
+                return;
+            }
+            scanScheduled = true;
+            requestAnimationFrame(() => {
+                scanScheduled = false;
+                scan();
+            });
+        }).observe(document.body, { childList: true, subtree: true });
+
+        scan();
+    })();
+</script>
+<?php if (isset($hyvaCsp)): ?>
+    <?php $hyvaCsp->registerInlineScript() ?>
+<?php endif; ?>

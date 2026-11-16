@@ -92,6 +92,29 @@
             close();
         });
 
+        var colors = window.blackbirdHyvaCmsColors || {};
+        var swatches = (colors.swatches || []).filter(function (swatch) { return swatch.value; });
+        if (swatches.length) {
+            var row = document.createElement('div');
+            row.setAttribute('role', 'group');
+            row.setAttribute('aria-label', colors.groupLabel || '');
+            row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;width:136px;margin-bottom:8px;';
+            swatches.forEach(function (swatch) {
+                var dot = document.createElement('button');
+                dot.type = 'button';
+                dot.title = swatch.label;
+                dot.setAttribute('aria-label', swatch.label);
+                dot.setAttribute('data-color-swatch', swatch.value);
+                dot.style.cssText = 'width:24px;height:24px;border-radius:4px;cursor:pointer;' +
+                    'border:1px solid rgba(0,0,0,.2);';
+                // Keeps the editor selection; click also fires from the keyboard
+                dot.addEventListener('mousedown', function (e) { e.preventDefault(); });
+                dot.addEventListener('click', function () { apply(swatch.value); });
+                row.appendChild(dot);
+            });
+            pop.appendChild(row);
+        }
+
         pop.appendChild(picker);
         pop.appendChild(remove);
 
