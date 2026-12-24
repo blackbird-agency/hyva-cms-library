@@ -1,98 +1,113 @@
 <?php
+
 declare(strict_types=1);
 
+use Blackbird\HyvaCmsLibrary\ViewModel\SvgIcons;
 use Hyva\CmsLiveviewEditor\Block\Element;
 use Hyva\Theme\Model\ViewModelRegistry;
 use Hyva\Theme\ViewModel\Media;
-use Blackbird\HyvaCmsLibrary\ViewModel\SvgIcons;
 use Magento\Framework\Escaper;
 
 /** @var Element $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 
-$mediaViewModel = $viewModels->require(Media::class);
-$customSvgIcons = $viewModels->require(SvgIcons::class);
-$link = $block->getData('link');
-$linkData = $link ? $block->getLinkData($link) : null;
-$linkAppearance = $block->getLinkAppearance() ?: 'btn';
-$mosaicIsClickable = $block->getMosaicIsClickable() !== null ? $block->getMosaicIsClickable() : false;
+/** @var Media $media */
+$media = $viewModels->require(Media::class);
+/** @var SvgIcons $svgIcons */
+$svgIcons = $viewModels->require(SvgIcons::class);
 
-$image = $block->getData('image');
-$mobileImage = $block->getData('mobile_image') ?: $image;
-$icon = $block->getData('icon');
+$getImage = static function (string $field) use ($block): array {
+    $value = $block->getData($field);
+
+    return is_array($value) && !empty($value['src']) ? $value : [];
+};
+$image = $getImage('image');
+$desktopImage = $getImage('desktop_image') ?: $image;
+// Mosaics saved before `desktop_image` existed hold the desktop image in `image` and the mobile one in `mobile_image`
+$image = $getImage('mobile_image') ?: ($image ?: $desktopImage);
+$desktopImage = $desktopImage ?: $image;
+
 $loadingConfig = $block->getData('loading') ?: 'lazy';
 $imageFetchPriority = $loadingConfig === 'high_priority' ? 'high' : null;
 $imageLoading = $loadingConfig === 'high_priority' ? 'eager' : $loadingConfig;
+$imageClasses = implode(' ', array_unique(array_filter([
+    'w-full h-full object-cover',
+    $block->getData('opacity') ? 'lg:opacity-20 group-hover:opacity-100 transition-opacity duration-300' : '',
+    $image['classes'] ?? '',
+    $desktopImage['classes'] ?? ''
+])));
 
-//Styles
-$position  = (string) $block->getContentAlignment() ?: 'center stretch';
-$textColor = (string) ($block->getData('text_color') ?? 'transparent');
+$icon = (string) $block->getData('icon');
 
-$styles = array_filter([
-    $textColor !== 'transparent' ? "color: {$escaper->escapeHtml($textColor)}" : ''
-]);
-$styleAttr = !empty($styles) ? ' style="' . implode('; ', $styles) . ';"' : '';
+$link = $block->getLinkData($block->getData('link') ?: []);
+$linkAppearance = $block->getLinkAppearance() ?: 'btn';
+$mosaicIsClickable = (bool) $block->getMosaicIsClickable();
 
-$mosaicLinkClasses = implode(' ', array_filter([
+$position = (string) $block->getContentAlignment() ?: 'center stretch';
+$textColor = $block->getData('text_color') ?: 'transparent';
+
+$classes = implode(' ', array_filter([
+    'group relative grid *:[grid-area:1/1] w-full h-48 lg:h-130 overflow-hidden',
+    $block->getClasses()
+]));
+$linkClasses = implode(' ', array_filter([
     $linkAppearance === 'btn-primary' ? 'btn btn-primary inline-flex' : '',
     $linkAppearance === 'btn-secondary' ? 'btn btn-secondary inline-flex' : '',
     $linkAppearance === 'btn' ? 'btn inline-flex' : '',
     $linkAppearance === 'link' ? 'font-medium underline hover:no-underline' : '',
     $mosaicIsClickable ? 'before:absolute before:inset-0' : ''
 ]));
-$classes = implode(' ', array_filter([
-    'group relative w-full h-48 lg:h-130 overflow-hidden grid gap-8 *:col-start-1 *:row-start-1',
-    $block->getClasses()
-]));
-
-$linkContentClasses = 'isolate m-6';
-$linkContentStyles = $position ? "place-self: {$position}" : '';
-
-$imageClasses = implode(' ', array_filter([
-    'w-full h-full object-cover',
-    $block->getOpacity() ? 'lg:opacity-20 group-hover:opacity-100 transition-opacity duration-300' : ''
-]));
-$pictureClasses = 'absolute w-full h-full';
-
-
 ?>
-
-<div class="<?= $escaper->escapeHtmlAttr($classes) ?>"
-    <?= /** @noEscape */ $styleAttr ?>
-    <?= /** @noEscape */$block->getEditorAttrs() ?>
+<div
+    class="<?= $escaper->escapeHtmlAttr($classes) ?>"
+    <?php if ($textColor !== 'transparent'): ?>
+        style="<?= $escaper->escapeHtmlAttr("color: {$textColor}") ?>"
+    <?php endif; ?>
 >
-    <?php if ($image): ?>
+    <?php if (!empty($image['src'])): ?>
         <?php
         $imageData = array_filter([
-            $block->getResponsiveImageData($mobileImage, 'hyva_cms_mosaic'),
-            $block->getResponsiveImageData($image, 'hyva_cms_mosaic_desktop', ['media' => '(min-width: 1024px)'])
+            $block->getResponsiveImageData($image, 'hyva_cms_mosaic'),
+            $block->getResponsiveImageData($desktopImage, 'hyva_cms_mosaic_desktop', ['media' => '(min-width: 1024px)'])
         ]);
-        $imgTagAttributes = ['alt' => '', 'loading' => $imageLoading, 'class' => $imageClasses];
+        $imgTagAttributes = [
+            'alt' => ($image['alt'] ?? '') ?: ($desktopImage['alt'] ?? ''),
+            'loading' => $imageLoading,
+            'class' => $imageClasses
+        ];
         if ($imageFetchPriority) {
             $imgTagAttributes['fetchpriority'] = $imageFetchPriority;
         }
-        $pictureTagAttributes = ['class' => $pictureClasses];
+        $pictureTagAttributes = array_merge(
+            ['class' => 'absolute w-full h-full'],
+            $block->getEditorAttrsArray('image')
+        );
         ?>
-        <?= /** @noEscape */
-$mediaViewModel->getResponsivePictureHtml($imageData, $imgTagAttributes, $pictureTagAttributes) ?>
+        <?= /** @noEscape */ $media->getResponsivePictureHtml($imageData, $imgTagAttributes, $pictureTagAttributes) ?>
+    <?php else: ?>
+        <?= /** @noEscape */ $block->renderEditorMessage([
+            'preview_message' => __('No image selected'),
+            'button_text' => __('Select Image'),
+        ]) ?>
     <?php endif; ?>
 
-    <?php if ($icon): ?>
-        <div class="absolute top-6 left-6" aria-hidden="true">
-            <?= $customSvgIcons->renderHtml($icon, 'w-6 h-6', 24, 24, []) ?>
+    <?php if ($icon !== ''): ?>
+        <div class="absolute top-6 left-6" <?= /** @noEscape */ $block->getEditorAttrs('icon') ?>>
+            <?= /** @noEscape */ $svgIcons->renderHtml($icon, '', 24, 24, ['aria-hidden' => 'true']) ?>
         </div>
     <?php endif; ?>
 
-    <?php if ($linkData): ?>
-        <div class="<?= $escaper->escapeHtmlAttr($linkContentClasses) ?>"
-             style="<?= $escaper->escapeHtmlAttr($linkContentStyles) ?>">
-            <a href="<?= $escaper->escapeUrl($linkData['url']) ?>"
-                <?= ($link['open_in_new'] ?? false) ? 'target="_blank" rel="noopener"' : '' ?>
-               class="<?= $escaper->escapeHtmlAttr($mosaicLinkClasses) ?>"
+    <?php if ($link['url']): ?>
+        <div class="isolate p-6" style="<?= $escaper->escapeHtmlAttr("place-self: {$position}") ?>">
+            <a
+                href="<?= $escaper->escapeUrl($link['url']) ?>"
+                <?= $link['open_in_new'] ? 'target="_blank" rel="noopener"' : '' ?>
+                <?php if ($link['aria_label']): ?>aria-label="<?= $escaper->escapeHtmlAttr($link['aria_label']) ?>"<?php endif; ?>
+                class="<?= $escaper->escapeHtmlAttr($linkClasses) ?>"
                 <?= /** @noEscape */ $block->getEditorAttrs('link') ?>
             >
-                <?= $escaper->escapeHtml($linkData['label']) ?>
+                <?= $escaper->escapeHtml($link['label']) ?>
             </a>
         </div>
     <?php endif; ?>

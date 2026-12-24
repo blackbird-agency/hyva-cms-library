@@ -64,15 +64,27 @@
         "type": "boolean",
         "default_value": false
       },
-      "mobile_image": {
-        "type": "image",
-        "label": "Mobile Image"
-      },
       "image": {
         "type": "image",
-        "label": "Desktop Image",
+        "label": "Image",
         "attributes": {
           "required": true
+        }
+      },
+      "desktop_image": {
+        "type": "image",
+        "label": "Desktop Image"
+      },
+      "mobile_image": {
+        "type": "image",
+        "label": "Mobile Image",
+        "hide_if": {
+          "mobile_image": [
+            null
+          ]
+        },
+        "attributes": {
+          "comment": "Deprecated: only shown because this mosaic already uses it. Remove it to show the main image on mobile."
         }
       },
       "loading": {
