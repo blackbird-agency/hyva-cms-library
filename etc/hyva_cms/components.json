@@ -1,6 +1,7 @@
 {
   "incrementer": {
     "label": "Incrementer",
+    "description": "Animated counter that counts up to a value when scrolled into view, with an optional unit and label. Use for key figures and statistics. Place several inside Columns for a row of figures.",
     "category": "Media",
     "icon": "Blackbird_HyvaCmsLibrary::images/components/trending-up.svg",
     "template": "Blackbird_HyvaCmsLibrary::elements/incrementer/default.phtml",
@@ -11,16 +12,27 @@
       },
       "unit": {
         "type": "text",
-        "label": "Unit"
+        "label": "Unit",
+        "translate": true
       },
       "label": {
         "type": "text",
-        "label": "Label"
+        "label": "Label",
+        "translate": true
       },
       "speed": {
         "type": "number",
         "label": "Animation Speed (ms)",
         "default_value": 2500
+      }
+    },
+    "design": {
+      "includes": [
+        "Hyva_CmsBase::etc/hyva_cms/default_design.json"
+      ],
+      "text_color": {
+        "type": "color",
+        "label": "Text Color"
       }
     },
     "advanced": {
