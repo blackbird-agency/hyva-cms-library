@@ -78,7 +78,7 @@ $hasMobileVideo  = $mobileVideo['url'] !== '';
 $posterDesktopUrl = $desktopVideo['poster'];
 $posterMobileUrl = $mobileVideo['poster'];
 
-$videoLoading = (string)$block->getData('loading') ? 'lazy' : 'eager';
+$videoLoading = ($block->getData('lazyload') ?? true) ? 'lazy' : 'eager';
 $autoplay = (bool)$block->getAutoplay();
 $loop = (bool)$block->getLoop();
 $showControls = (bool) $block->getShowControls();

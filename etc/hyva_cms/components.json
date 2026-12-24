@@ -128,21 +128,12 @@
     }
   },
   "video": {
-    "label": "Vidéo",
+    "label": "Video",
+    "description": "Video banner with a title, rich text and call to action over an uploaded video. Supports separate mobile and desktop files, autoplay, loop and playback controls. For YouTube or Vimeo videos, use Media Embed instead.",
     "category": "Media",
     "icon": "Hyva_CmsBase::images/components/film.svg",
     "template": "Blackbird_HyvaCmsLibrary::elements/video/default.phtml",
     "content": {
-      "variants": {
-        "type": "variant",
-        "label": "Variant",
-        "options": [
-          {
-            "label": "Default",
-            "value": "Blackbird_HyvaCmsLibrary::elements/video/default.phtml"
-          }
-        ]
-      },
       "title": {
         "type": "text",
         "label": "Title",
@@ -157,22 +148,20 @@
       },
       "link": {
         "type": "link",
-        "label": "Link"
+        "label": "Link",
+        "translate": true
       },
       "link_appearance": {
         "label": "CTA Appearance",
         "type": "select",
-        "options": "Hyva\\CmsBase\\Model\\Config\\Source\\BannerLinkAppearances",
-        "attributes": {
-          "comment": "When using multiple buttons, the option 'Overlay' is ignored"
-        }
+        "options": "Hyva\\CmsBase\\Model\\Config\\Source\\BannerLinkAppearances"
       },
       "use_link_overlay": {
         "label": "Make the Banner Clickable",
         "type": "boolean",
         "default_value": false,
         "attributes": {
-          "comment": "When using multiple buttons, this option is ignored, This setting is also used if the CTA Appearance is set to 'Overlay'"
+          "comment": "This setting is also used if the CTA Appearance is set to 'Overlay'"
         }
       },
       "video": {
