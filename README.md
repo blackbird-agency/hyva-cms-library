@@ -33,7 +33,8 @@ No manipulations required, instant use after installation.
 
 - **Incrementer** : an animated counter, with configurable value, unit, label and animation speed.
 - **Mosaic** : an image mosaic block with an optional desktop image, link, CTA, icon and clickable overlay.
-- **Newsletter** : a newsletter subscription form with configurable title and subtitle.
+- **Newsletter** : a newsletter subscription form with configurable title and subtitle, protected by reCAPTCHA when it is
+  enabled for `Newsletter Subscription` under `Stores > Configuration > Security > Google reCAPTCHA Storefront`.
 - **Video** : a video banner with an optional desktop video, autoplay, loop, lazyload and automatic poster extraction (via FFMpeg).
 
 ## Installation

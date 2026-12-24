@@ -3,15 +3,31 @@
 declare(strict_types=1);
 
 use Hyva\CmsLiveviewEditor\Block\Element;
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\HyvaCsp;
+use Hyva\Theme\ViewModel\ReCaptcha;
 use Magento\Framework\Escaper;
 
 /** @var Element $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+/** @var HyvaCsp $hyvaCsp */
+
+/** @var ReCaptcha $recaptcha */
+$recaptcha = $viewModels->require(ReCaptcha::class);
 
 $uid = (string) $block->getData('uid');
 $headingId = "newsletter-heading-{$uid}";
 $consentId = "newsletter-consent-{$uid}";
 $emailId = "newsletter-email-{$uid}";
+
+// Same form ID as the native newsletter form, whose configuration Magento checks on submit. The input ID keeps the
+// reCAPTCHA instances apart when the footer form or another newsletter is on the page.
+$recaptchaInputId = "newsletter-{$uid}";
+$recaptchaInput = $recaptcha->getInputHtml(ReCaptcha::RECAPTCHA_FORM_ID_NEWSLETTER, $recaptchaInputId);
+$recaptchaValidation = $recaptcha->getValidationJsHtml(ReCaptcha::RECAPTCHA_FORM_ID_NEWSLETTER, $recaptchaInputId);
+$hasRecaptcha = $recaptchaValidation !== '';
+$alpineComponent = 'initNewsletterCmsForm' . preg_replace('/[^A-Za-z0-9]/', '', $uid);
 
 $title = (string) $block->getData('title');
 $subtitle = (string) $block->getData('subtitle');
@@ -65,6 +81,10 @@ $privacyLink = sprintf(
             class="form subscribe max-w-xl mx-auto"
             action="<?= $escaper->escapeUrl($block->getUrl('newsletter/subscriber/new')) ?>"
             method="post"
+            <?php if ($hasRecaptcha): ?>
+                x-data="<?= $escaper->escapeHtmlAttr($alpineComponent) ?>"
+                @submit.prevent="submitForm"
+            <?php endif; ?>
         >
             <?= $block->getBlockHtml('formkey') ?>
             <div class="flex flex-col sm:flex-row gap-2">
@@ -99,6 +119,51 @@ $privacyLink = sprintf(
                     ) ?>
                 </label>
             </div>
+            <?php if ($hasRecaptcha): ?>
+                <div class="flex justify-center mt-4 empty:hidden"><?= /** @noEscape */ $recaptchaInput ?></div>
+                <template x-if="displayErrorMessage">
+                    <div class="mt-4 text-sm text-red-600" role="alert">
+                        <template x-for="errorMessage in errorMessages">
+                            <p x-text="errorMessage"></p>
+                        </template>
+                    </div>
+                </template>
+            <?php endif; ?>
         </form>
+        <div class="empty:hidden [&_.prose]:mx-auto [&_.prose]:text-inherit [&_a]:text-inherit"><?=
+            /** @noEscape */ $recaptcha->getLegalNoticeHtml(ReCaptcha::RECAPTCHA_FORM_ID_NEWSLETTER)
+        ?></div>
     </div>
+    <?php if ($hasRecaptcha): ?>
+        <script>
+            function <?= /** @noEscape */ $alpineComponent ?>() {
+                return {
+                    errors: 0,
+                    hasCaptchaToken: 0,
+                    displayErrorMessage: false,
+                    errorMessages: [],
+                    setErrorMessages(messages) {
+                        this.errorMessages = messages;
+                        this.displayErrorMessage = messages.length > 0;
+                    },
+                    submitForm() {
+                        // Do not rename $form, the reCAPTCHA validation script expects it
+                        const $form = this.$root;
+                        <?= /** @noEscape */ $recaptchaValidation ?>
+
+                        if (this.errors === 0) {
+                            $form.submit();
+                        }
+                    }
+                };
+            }
+
+            window.addEventListener(
+                'alpine:init',
+                () => Alpine.data('<?= /** @noEscape */ $alpineComponent ?>', <?= /** @noEscape */ $alpineComponent ?>),
+                {once: true}
+            );
+        </script>
+        <?php $hyvaCsp->registerInlineScript() ?>
+    <?php endif; ?>
 </section>
