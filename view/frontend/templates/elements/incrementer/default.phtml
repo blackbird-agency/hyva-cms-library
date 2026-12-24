@@ -1,50 +1,54 @@
 <?php
+
 declare(strict_types=1);
 
 use Hyva\CmsLiveviewEditor\Block\Element;
-use Hyva\Theme\Model\ViewModelRegistry;
-use Magento\Framework\Escaper;
 use Hyva\Theme\ViewModel\HyvaCsp;
+use Magento\Framework\Escaper;
 
 /** @var Element $block */
 /** @var Escaper $escaper */
-/** @var ViewModelRegistry $viewModels */
 /** @var HyvaCsp $hyvaCsp */
 
 $value = (int) $block->getData('value');
-$unit  = (string) ($block->getData('unit') ?? '');
-$label = (string) ($block->getData('label') ?? '');
-$speed = (int) ($block->getData('speed') ?? 2000);
+$unit = (string) $block->getData('unit');
+$label = (string) $block->getData('label');
+$speed = (int) ($block->getData('speed') ?: 2500);
 
-$backgroundColor = (string) ($block->getData('background_color') ?? 'transparent');
-$textColor       = (string) ($block->getData('text_color') ?? 'transparent');
-
-$styles = \array_filter([
-    $backgroundColor !== 'transparent' ? 'background-color: ' . $escaper->escapeHtml($backgroundColor) : '',
-    $textColor !== 'transparent' ? 'color: ' . $escaper->escapeHtml($textColor) : '',
+$config = [
+    'background_color' => $block->getData('background_color') ?: 'transparent',
+    'text_color' => $block->getData('text_color') ?: 'transparent',
+];
+$styles = array_filter([
+    $config['background_color'] !== 'transparent' ? "background-color: {$config['background_color']}" : '',
+    $config['text_color'] !== 'transparent' ? "color: {$config['text_color']}" : '',
 ]);
-$styleAttr = !empty($styles) ? ' style="' . \implode('; ', $styles) . ';"' : '';
-
-$classes = $block->getClasses();
+$classes = implode(' ', array_filter([
+    'flex flex-col max-lg:text-center',
+    $block->getClasses()
+]));
 ?>
-<div x-data="initIncrementer"
-    class="<?= $escaper->escapeHtmlAttr($classes) ?> flex flex-col max-lg:text-center"
-    <?= /** @noEscape */ $styleAttr ?>
-    <?= /** @noEscape */ $block->getEditorAttrs() ?>
+<div
+    x-data="initIncrementer"
+    class="<?= $escaper->escapeHtmlAttr($classes) ?>"
+    <?php if ($styles): ?>
+        style="<?= $escaper->escapeHtmlAttr(implode('; ', $styles)) ?>"
+    <?php endif; ?>
 >
     <p class="text-2xl font-extrabold uppercase">
         <span class="sr-only"><?= $escaper->escapeHtml($value) ?></span>
-        <span style="--increment-duration: <?= $escaper->escapeHtml($speed) ?>ms; --increment-value: <?= $escaper->escapeHtml($value) ?>"
-              x-intersect="start()"
-              :class="startAnimation && 'incrementer'" aria-hidden="true"></span>
-        <?php if ($unit): ?>
-            <span>
-                <?= $escaper->escapeHtml($unit) ?>
-            </span>
+        <span
+            style="--increment-duration: <?= $escaper->escapeHtmlAttr($speed) ?>ms; --increment-value: <?= $escaper->escapeHtmlAttr($value) ?>"
+            x-intersect.once="start"
+            :class="animationClass"
+            aria-hidden="true"
+        ></span>
+        <?php if ($unit !== ''): ?>
+            <span <?= /** @noEscape */ $block->getEditorAttrs('unit') ?>><?= $escaper->escapeHtml($unit) ?></span>
         <?php endif; ?>
     </p>
-    <?php if ($label): ?>
-        <p class="font-lg font-bold mb-auto" <?= /** @noEscape */ $block->getEditorAttrs('label') ?>>
+    <?php if ($label !== ''): ?>
+        <p class="text-lg font-bold" <?= /** @noEscape */ $block->getEditorAttrs('label') ?>>
             <?= $escaper->escapeHtml($label) ?>
         </p>
     <?php endif; ?>
@@ -55,8 +59,13 @@ $classes = $block->getClasses();
             startAnimation: false,
             start() {
                 this.startAnimation = true;
+            },
+            animationClass() {
+                return this.startAnimation ? 'incrementer' : '';
             }
-        }
+        };
     }
+
+    window.addEventListener('alpine:init', () => Alpine.data('initIncrementer', initIncrementer), {once: true});
 </script>
-<?php $hyvaCsp->registerInlineScript(); ?>
+<?php $hyvaCsp->registerInlineScript() ?>

@@ -8,7 +8,6 @@
     .incrementer {
         animation: counter var(--increment-duration) forwards ease-in-out;
         counter-reset: num var(--num);
-        font: 800 24px 'inherit';
 
         &::after {
             content: counter(num);
