@@ -14,107 +14,113 @@ use Magento\Framework\Escaper;
 
 /** @var FieldTypes $fieldTypes */
 $fieldTypes = $viewModels->require(FieldTypes::class);
-
 /** @var Icons $icons */
 $icons = $viewModels->require(Icons::class);
 
-$uid        = (string) $block->getData('uid');
-$fieldName  = (string) $block->getData('name');
+$uid = (string) $block->getData('uid');
+$fieldName = (string) $block->getData('name');
+$inputId = "{$uid}_{$fieldName}";
 $fieldValue = $block->getData('value');
-$attributes = (array) $block->getData('attributes');
-$hasError   = $block->getData('hasError');
-$errorMessage = (string) ($block->getData('errorMessage') ?? '');
-
-$authorizedExtensions = (string) ($attributes['authorized_extensions'] ?? '');
-
+$fieldValue = is_array($fieldValue) ? $fieldValue : [];
 $fields = [
-    'url'        => $fieldValue['url'] ?? null,
-    'filename'   => $fieldValue['filename'] ?? null,
-    'extension'  => $fieldValue['extension'] ?? null,
+    'url' => $fieldValue['url'] ?? null,
+    'filename' => $fieldValue['filename'] ?? null,
+    'extension' => $fieldValue['extension'] ?? null,
     'poster_url' => $fieldValue['poster_url'] ?? null,
 ];
 
-$hasFile   = !empty($fields['url']);
-$hasPoster = !empty($fields['poster_url']);
+$attributes = (array) ($block->getData('attributes') ?? []);
+$filteredAttributes = $fieldTypes->getDefinedFieldAttributes($attributes, ['min', 'max', 'data-translatable']);
+$authorizedExtensions = (string) ($attributes['authorized_extensions'] ?? '');
+$hasError = $block->getData('hasError');
+$errorMessage = (string) ($block->getData('errorMessage') ?? '');
 
-$sectionClasses = $hasFile ? '' : 'border border-dashed border-nimbus-200 rounded-md p-3 flex flex-col gap-2';
+$hasFile = !empty($fields['url']);
+$hasPoster = !empty($fields['poster_url']);
+$hasVideoPreview = in_array(strtolower((string) $fields['extension']), ['mp4', 'webm'], true);
+
+$openModal = sprintf(
+    "\$dispatch('toggle-file-select', { isOpen: true, uid: '%s', fieldName: '%s', fieldValue: '%s', authorizedExtensions: '%s' })",
+    $escaper->escapeJs($uid),
+    $escaper->escapeJs($fieldName),
+    $escaper->escapeJs(json_encode($fields)),
+    $escaper->escapeJs($authorizedExtensions)
+);
 ?>
 <div class="field-container relative group"
-     id="field-container-<?= $escaper->escapeHtmlAttr("{$uid}_{$fieldName}") ?>"
-     tabindex="-1"
-     <?= $hasError ? 'data-error' : '' ?>>
+    id="field-container-<?= $escaper->escapeHtmlAttr($inputId) ?>"
+    tabindex="-1" <?= $hasError ? 'data-error' : '' ?>>
     <input type="hidden"
-           id="<?= $escaper->escapeHtmlAttr("{$uid}_{$fieldName}") ?>"
-           name="<?= $escaper->escapeHtmlAttr("{$uid}_{$fieldName}") ?>"
-           value="<?= $escaper->escapeHtmlAttr(\json_encode($fields)) ?>"
-           @change="
-               updateField(
-                   '<?= $escaper->escapeHtmlAttr($uid) ?>',
-                   '<?= $escaper->escapeHtmlAttr($fieldName) ?>',
-                   JSON.parse($event.target.value)
-               )
-           ">
-
-    <button type="button"
-            @click="$dispatch('toggle-file-select', {
-                isOpen: true,
-                uid: '<?= $escaper->escapeHtmlAttr($uid) ?>',
-                fieldName: '<?= $escaper->escapeHtmlAttr($fieldName) ?>',
-                fieldValue: '<?= $escaper->escapeJs(\json_encode($fields)) ?>',
-                authorizedExtensions: '<?= $escaper->escapeJs($authorizedExtensions) ?>'
-            })"
-            class="w-full <?= $escaper->escapeHtmlAttr($sectionClasses) ?> text-nimbus-600 group-data-[error]:border-red-500 group-data-[error]:text-red-500">
-        <?php if ($hasFile && $hasPoster): ?>
-            <img src="<?= $escaper->escapeHtmlAttr($fields['poster_url'] . '?rand=' . \time()) ?>"
-                 width="356"
-                 height="240"
-                 loading="lazy"
-                 decoding="async"
-                 class="w-full max-h-60 block object-cover rounded-md">
-            <span class="absolute bottom-4 left-4 size-7 flex items-center justify-center bg-black/50 rounded text-white">
-                <?= /** @noEscape */ $icons->pencilHtml('', 16, 16) ?>
+        id="<?= $escaper->escapeHtmlAttr($inputId) ?>"
+        name="<?= $escaper->escapeHtmlAttr($inputId) ?>"
+        value="<?= $escaper->escapeHtmlAttr($hasFile ? json_encode($fields) : '') ?>"
+        data-validate-key="url"
+        @change="updateField(
+            '<?= $escaper->escapeJs($uid) ?>',
+            '<?= $escaper->escapeJs($fieldName) ?>',
+            $event.target.value ? JSON.parse($event.target.value) : null
+        )"
+        <?php foreach ($filteredAttributes as $attr => $value): ?>
+            <?= $escaper->escapeHtmlAttr($attr) ?>="<?= $escaper->escapeHtmlAttr($value) ?>"
+        <?php endforeach; ?>
+    >
+    <div class="w-full rounded-lg border border-nimbus-200 bg-white text-left text-nimbus-600
+        group-data-[error]:border-red-500 group-data-[error]:text-red-500">
+        <?php if ($hasFile && ($hasPoster || $hasVideoPreview)): ?>
+            <div class="p-2">
+                <button type="button"
+                    class="block w-full overflow-hidden rounded-md bg-nimbus-50 focus-visible:ring-2 focus-visible:ring-meadow-300"
+                    @click="<?= $escaper->escapeHtmlAttr($openModal) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Change file')) ?>">
+                    <?php if ($hasPoster): ?>
+                        <img src="<?= $escaper->escapeUrl($fields['poster_url']) ?>"
+                            alt=""
+                            width="356" height="240" loading="lazy" decoding="async"
+                            class="block max-h-60 w-full object-contain">
+                    <?php else: ?>
+                        <video src="<?= $escaper->escapeUrl($fields['url']) ?>#t=1"
+                            width="356" height="240" preload="metadata" muted playsinline
+                            class="block max-h-60 w-full object-contain pointer-events-none"></video>
+                    <?php endif; ?>
+                </button>
+            </div>
+        <?php endif; ?>
+        <div class="flex items-center gap-3 p-3 <?= $hasFile && ($hasPoster || $hasVideoPreview) ? 'border-t border-nimbus-100' : '' ?>">
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-md border border-nimbus-200 bg-nimbus-50">
+                <?= /** @noEscape */ $icons->fileHtml('', 20, 20, ['aria-hidden' => 'true']) ?>
             </span>
-        <?php elseif ($hasFile): ?>
-            <span class="flex items-center gap-2 p-2">
-                <?= /** @noEscape */ $icons->fileHtml('', 20, 20) ?>
-                <span class="text-sm truncate max-w-full">
+            <?php if ($hasFile): ?>
+                <p class="min-w-0 truncate text-sm" title="<?= $escaper->escapeHtmlAttr($fields['filename']) ?>">
                     <?= $escaper->escapeHtml($fields['filename']) ?>
-                </span>
-            </span>
-            <span class="absolute bottom-4 left-4 size-7 flex items-center justify-center bg-black/50 rounded text-white">
-                <?= /** @noEscape */ $icons->pencilHtml('', 16, 16) ?>
-            </span>
-        <?php else: ?>
-            <p class="text-sm">
-                <?= $escaper->escapeHtml(__('No file selected')) ?>
-            </p>
-            <span class="btn btn-primary justify-center">
-                <?= /** @noEscape */ $icons->fileHtml('', 16, 16) ?>
-                <?= $escaper->escapeHtml(__('Select File')) ?>
-            </span>
-        <?php endif ?>
-    </button>
-
-    <?php if ($hasFile): ?>
-        <button type="button"
-                @click="
-                    updateWireField(
-                        '<?= $escaper->escapeHtmlAttr($uid) ?>',
-                        '<?= $escaper->escapeHtmlAttr($fieldName) ?>',
-                        null
-                    )
-                "
-                class="absolute bottom-4 right-4 size-7 flex items-center justify-center bg-black/50 rounded text-white">
-            <?= /** @noEscape */ $icons->trashHtml('', 16, 16) ?>
-        </button>
-    <?php endif ?>
-
-    <ul id="validation-messages-<?= $escaper->escapeHtmlAttr("{$uid}_{$fieldName}") ?>"
-        class="validation-messages list-none">
+                </p>
+            <?php else: ?>
+                <p class="text-sm text-nimbus-500"><?= $escaper->escapeHtml(__('No file selected')) ?></p>
+            <?php endif; ?>
+        </div>
+        <div class="flex gap-2 border-t border-nimbus-100 p-3">
+            <button type="button"
+                class="btn <?= $hasFile ? 'btn-secondary' : 'btn-primary' ?> grow justify-center"
+                @click="<?= $escaper->escapeHtmlAttr($openModal) ?>">
+                <?= $escaper->escapeHtml($hasFile ? __('Update File') : __('Select File')) ?>
+            </button>
+            <?php if ($hasFile): ?>
+                <button type="button"
+                    class="btn btn-secondary justify-center px-3 text-nimbus-500"
+                    @click="$dispatch('editor-change', {
+                        name: '<?= $escaper->escapeJs($uid) ?>',
+                        field: '<?= $escaper->escapeJs($fieldName) ?>',
+                        value: null,
+                        saveState: true
+                    })"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Remove file')) ?>">
+                    <?= /** @noEscape */ $icons->trashHtml('', 20, 20, ['aria-hidden' => 'true']) ?>
+                </button>
+            <?php endif; ?>
+        </div>
+    </div>
+    <ul id="validation-messages-<?= $escaper->escapeHtmlAttr($inputId) ?>" class="validation-messages list-none">
         <?php if ($hasError): ?>
-            <li class="error-message text-red-600 text-sm mt-1">
-                <?= $escaper->escapeHtml($errorMessage) ?>
-            </li>
-        <?php endif ?>
+            <li class="error-message mt-1 text-sm text-red-600"><?= $escaper->escapeHtml($errorMessage) ?></li>
+        <?php endif; ?>
     </ul>
 </div>

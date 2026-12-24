@@ -1,6 +1,7 @@
 {
   "incrementer": {
     "label": "Incrementer",
+    "description": "Animated counter that counts up to a value when scrolled into view, with an optional unit and label. Use for key figures and statistics. Place several inside Columns for a row of figures.",
     "category": "Media",
     "icon": "Blackbird_HyvaCmsLibrary::images/components/trending-up.svg",
     "template": "Blackbird_HyvaCmsLibrary::elements/incrementer/default.phtml",
@@ -11,16 +12,27 @@
       },
       "unit": {
         "type": "text",
-        "label": "Unit"
+        "label": "Unit",
+        "translate": true
       },
       "label": {
         "type": "text",
-        "label": "Label"
+        "label": "Label",
+        "translate": true
       },
       "speed": {
         "type": "number",
         "label": "Animation Speed (ms)",
         "default_value": 2500
+      }
+    },
+    "design": {
+      "includes": [
+        "Hyva_CmsBase::etc/hyva_cms/default_design.json"
+      ],
+      "text_color": {
+        "type": "color",
+        "label": "Text Color"
       }
     },
     "advanced": {
@@ -31,13 +43,15 @@
   },
   "mosaic": {
     "label": "Mosaic",
+    "description": "Image tile with an optional icon and call to action, and separate mobile and desktop images. The desktop image can be dimmed until hover, and the whole tile can be made clickable. Place several inside Columns to build a mosaic.",
     "category": "Media",
     "icon": "Blackbird_HyvaCmsLibrary::images/components/layout-grid.svg",
     "template": "Blackbird_HyvaCmsLibrary::elements/mosaic/default.phtml",
     "content": {
       "link": {
         "type": "link",
-        "label": "Link"
+        "label": "Link",
+        "translate": true
       },
       "link_appearance": {
         "label": "CTA Appearance",
@@ -50,16 +64,50 @@
         "type": "boolean",
         "default_value": false
       },
-      "mobile_image": {
-        "type": "image",
-        "label": "Mobile Image"
-      },
       "image": {
         "type": "image",
-        "label": "Desktop Image",
+        "label": "Image",
         "attributes": {
           "required": true
         }
+      },
+      "desktop_image": {
+        "type": "image",
+        "label": "Desktop Image"
+      },
+      "mobile_image": {
+        "type": "image",
+        "label": "Mobile Image",
+        "hide_if": {
+          "mobile_image": [
+            null
+          ]
+        },
+        "attributes": {
+          "comment": "Deprecated: only shown because this mosaic already uses it. Remove it to show the main image on mobile."
+        }
+      },
+      "loading": {
+        "type": "select",
+        "label": "Loading Strategy",
+        "default_value": "lazy",
+        "attributes": {
+          "comment": "Use High Priority sparingly"
+        },
+        "options": [
+          {
+            "label": "Lazy",
+            "value": "lazy"
+          },
+          {
+            "label": "Eager",
+            "value": "eager"
+          },
+          {
+            "label": "High Priority",
+            "value": "high_priority"
+          }
+        ]
       },
       "opacity": {
         "type": "boolean",
@@ -82,6 +130,11 @@
       "text_color": {
         "type": "color",
         "label": "Text Color"
+      },
+      "content_alignment": {
+        "type": "select",
+        "label": "Content Alignment",
+        "options": "Hyva\\CmsBase\\Model\\Config\\Source\\ContentAlignment"
       }
     },
     "advanced": {
@@ -94,29 +147,19 @@
     "label": "Newsletter",
     "description": "Newsletter subscription form with configurable title and subtitle.",
     "category": "Content",
-    "icon": "Hyva_CmsBase::images/components/block.svg",
+    "icon": "Blackbird_HyvaCmsLibrary::images/components/mail.svg",
     "template": "Blackbird_HyvaCmsLibrary::elements/newsletter/default.phtml",
     "content": {
-      "variants": {
-        "type": "variant",
-        "label": "Variant",
-        "options": [
-          {
-            "label": "Default",
-            "value": "Blackbird_HyvaCmsLibrary::elements/newsletter/default.phtml"
-          }
-        ]
-      },
       "title": {
         "type": "text",
         "label": "Title",
-        "default_value": "La Newsletter",
+        "default_value": "Newsletter",
         "translate": true
       },
       "subtitle": {
         "type": "text",
         "label": "Subtitle",
-        "default_value": "Inscrivez vous à notre newsletter pour recevoir nos offres, promotions et nouveautés en avant-première.",
+        "default_value": "Subscribe to our newsletter to be the first to receive our offers, promotions and news.",
         "translate": true
       }
     },
@@ -138,21 +181,12 @@
     }
   },
   "video": {
-    "label": "Vidéo",
+    "label": "Video",
+    "description": "Video banner with a title, rich text and call to action over an uploaded video. Supports separate mobile and desktop files, autoplay, loop and playback controls. For YouTube or Vimeo videos, use Media Embed instead.",
     "category": "Media",
     "icon": "Hyva_CmsBase::images/components/film.svg",
     "template": "Blackbird_HyvaCmsLibrary::elements/video/default.phtml",
     "content": {
-      "variants": {
-        "type": "variant",
-        "label": "Variant",
-        "options": [
-          {
-            "label": "Default",
-            "value": "Blackbird_HyvaCmsLibrary::elements/video/default.phtml"
-          }
-        ]
-      },
       "title": {
         "type": "text",
         "label": "Title",
@@ -167,39 +201,37 @@
       },
       "link": {
         "type": "link",
-        "label": "Link"
+        "label": "Link",
+        "translate": true
       },
       "link_appearance": {
         "label": "CTA Appearance",
         "type": "select",
-        "options": "Hyva\\CmsBase\\Model\\Config\\Source\\BannerLinkAppearances",
-        "attributes": {
-          "comment": "When using multiple buttons, the option 'Overlay' is ignored"
-        }
+        "options": "Hyva\\CmsBase\\Model\\Config\\Source\\BannerLinkAppearances"
       },
       "use_link_overlay": {
         "label": "Make the Banner Clickable",
         "type": "boolean",
         "default_value": false,
         "attributes": {
-          "comment": "When using multiple buttons, this option is ignored, This setting is also used if the CTA Appearance is set to 'Overlay'"
+          "comment": "This setting is also used if the CTA Appearance is set to 'Overlay'"
         }
       },
       "video": {
         "type": "custom_type",
         "custom_type": "file_uploader",
-        "label": "Mobile video",
+        "label": "Video",
         "attributes": {
-          "authorized_extensions": "mp4,avi,webm"
+          "authorized_extensions": "mp4,avi,webm",
+          "required": true
         }
       },
       "video_desktop": {
         "type": "custom_type",
         "custom_type": "file_uploader",
-        "label": "Desktop video",
+        "label": "Desktop Video",
         "attributes": {
-          "authorized_extensions": "mp4,avi,webm",
-          "required": true
+          "authorized_extensions": "mp4,avi,webm"
         }
       },
       "description": {
