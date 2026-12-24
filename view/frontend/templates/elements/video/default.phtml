@@ -5,13 +5,11 @@ declare(strict_types=1);
 use Blackbird\HyvaCmsLibrary\ViewModel\VideoSource;
 use Hyva\CmsLiveviewEditor\Block\Element;
 use Hyva\Theme\Model\ViewModelRegistry;
-use Hyva\Theme\ViewModel\HyvaCsp;
 use Magento\Framework\Escaper;
 
 /** @var Element $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
-/** @var HyvaCsp $hyvaCsp */
 
 /** @var VideoSource $videoSource */
 $videoSource = $viewModels->require(VideoSource::class);
@@ -23,18 +21,8 @@ $desktopVideo = $desktopVideo['url'] !== '' ? $desktopVideo : $video;
 $video = $video['url'] !== '' ? $video : $desktopVideo;
 
 $hasVideo = $video['url'] !== '';
-$isResponsive = $hasVideo && $video['url'] !== $desktopVideo['url'];
-
-$videos = match (true) {
-    !$hasVideo => [],
-    $isResponsive => [
-        ['condition' => 'isMobile', 'field' => 'video', 'width' => 640, 'height' => 1000] + $video,
-        ['condition' => 'isDesktop', 'field' => 'video_desktop', 'width' => 960, 'height' => 540] + $desktopVideo,
-    ],
-    default => [
-        ['condition' => '', 'field' => 'video', 'width' => 960, 'height' => 540] + $video,
-    ],
-};
+$hasDesktopVideo = $hasVideo && $desktopVideo['url'] !== $video['url'];
+$poster = $video['poster'] ?: $desktopVideo['poster'];
 
 $title = (string) $block->getData('title');
 $rawSubtitle = (string) $block->getData('subtitle');
@@ -84,35 +72,38 @@ $bannerLinkClasses = implode(' ', array_filter([
 ]));
 ?>
 <div
-    <?php if ($isResponsive): ?>x-data="initCmsVideo"<?php endif; ?>
     class="<?= $escaper->escapeHtmlAttr($bannerClasses) ?>"
     style="<?= $escaper->escapeHtmlAttr($bannerStyles) ?>"
 >
-    <?php if (!$hasVideo): ?>
-        <?= /** @noEscape */ $block->renderEditorMessage(['preview_message' => __('No Video selected')]) ?>
-    <?php endif; ?>
-    <?php foreach ($videos as $source): ?>
-        <?php if ($source['condition']): ?>
-            <template x-if="<?= $escaper->escapeHtmlAttr($source['condition']) ?>">
-        <?php endif; ?>
+    <?php if ($hasVideo): ?>
         <video
-            src="<?= $escaper->escapeUrl($source['url']) ?>"
-            <?php if ($source['poster']): ?>poster="<?= $escaper->escapeUrl($source['poster']) ?>"<?php endif; ?>
+            <?php if ($poster): ?>poster="<?= $escaper->escapeUrl($poster) ?>"<?php endif; ?>
             <?php if ($description !== ''): ?>aria-label="<?= $escaper->escapeHtmlAttr($description) ?>"<?php endif; ?>
             class="w-full h-full object-cover"
-            width="<?= (int) $source['width'] ?>"
-            height="<?= (int) $source['height'] ?>"
+            width="960"
+            height="540"
             loading="<?= $lazyload ? 'lazy' : 'eager' ?>"
             preload="<?= $lazyload ? 'metadata' : 'auto' ?>"
             <?= $autoplay ? 'autoplay muted playsinline' : '' ?>
             <?= $block->getData('loop') ? 'loop' : '' ?>
             <?= $showControls ? 'controls' : '' ?>
-            <?= /** @noEscape */ $block->getEditorAttrs($source['field']) ?>
-        ></video>
-        <?php if ($source['condition']): ?>
-            </template>
-        <?php endif; ?>
-    <?php endforeach; ?>
+            <?= /** @noEscape */ $block->getEditorAttrs('video') ?>
+        >
+            <?php if ($hasDesktopVideo): ?>
+                <source
+                    media="(min-width: <?= (int) VideoSource::DESKTOP_BREAKPOINT ?>px)"
+                    src="<?= $escaper->escapeUrl($desktopVideo['url']) ?>"
+                    type="<?= $escaper->escapeHtmlAttr($desktopVideo['type']) ?>"
+                >
+            <?php endif; ?>
+            <source
+                src="<?= $escaper->escapeUrl($video['url']) ?>"
+                type="<?= $escaper->escapeHtmlAttr($video['type']) ?>"
+            >
+        </video>
+    <?php else: ?>
+        <?= /** @noEscape */ $block->renderEditorMessage(['preview_message' => __('No Video selected')]) ?>
+    <?php endif; ?>
     <?php if ($hasContent): ?>
         <div
             class="<?= $escaper->escapeHtmlAttr($bannerContentClasses) ?>"
@@ -149,18 +140,3 @@ $bannerLinkClasses = implode(' ', array_filter([
         </div>
     <?php endif; ?>
 </div>
-<?php if ($isResponsive): ?>
-    <script>
-        function initCmsVideo() {
-            const isDesktop = window.matchMedia('(min-width: <?= (int) VideoSource::DESKTOP_BREAKPOINT ?>px)').matches;
-
-            return {
-                isDesktop,
-                isMobile: !isDesktop
-            };
-        }
-
-        window.addEventListener('alpine:init', () => Alpine.data('initCmsVideo', initCmsVideo), {once: true});
-    </script>
-    <?php $hyvaCsp->registerInlineScript() ?>
-<?php endif; ?>
