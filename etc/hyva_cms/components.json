@@ -94,29 +94,19 @@
     "label": "Newsletter",
     "description": "Newsletter subscription form with configurable title and subtitle.",
     "category": "Content",
-    "icon": "Hyva_CmsBase::images/components/block.svg",
+    "icon": "Blackbird_HyvaCmsLibrary::images/components/mail.svg",
     "template": "Blackbird_HyvaCmsLibrary::elements/newsletter/default.phtml",
     "content": {
-      "variants": {
-        "type": "variant",
-        "label": "Variant",
-        "options": [
-          {
-            "label": "Default",
-            "value": "Blackbird_HyvaCmsLibrary::elements/newsletter/default.phtml"
-          }
-        ]
-      },
       "title": {
         "type": "text",
         "label": "Title",
-        "default_value": "La Newsletter",
+        "default_value": "Newsletter",
         "translate": true
       },
       "subtitle": {
         "type": "text",
         "label": "Subtitle",
-        "default_value": "Inscrivez vous à notre newsletter pour recevoir nos offres, promotions et nouveautés en avant-première.",
+        "default_value": "Subscribe to our newsletter to be the first to receive our offers, promotions and news.",
         "translate": true
       }
     },
