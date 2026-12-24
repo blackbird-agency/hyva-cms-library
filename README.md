@@ -9,6 +9,7 @@ No manipulations required, instant use after installation.
 
 [Components](#components) •
 [Installation](#installation) •
+[Upgrading](#upgrading) •
 [Usage](#usage)
 
 ## Components
@@ -31,9 +32,9 @@ No manipulations required, instant use after installation.
 ### CMS elements
 
 - **Incrementer** : an animated counter, with configurable value, unit, label and animation speed.
-- **Mosaic** : an image mosaic block with optional link, CTA, icon and clickable overlay.
+- **Mosaic** : an image mosaic block with an optional desktop image, link, CTA, icon and clickable overlay.
 - **Newsletter** : a newsletter subscription form with configurable title and subtitle.
-- **Video** : a video banner with autoplay, loop, lazyload and automatic poster extraction (via FFMpeg).
+- **Video** : a video banner with an optional desktop video, autoplay, loop, lazyload and automatic poster extraction (via FFMpeg).
 
 ## Installation
 
@@ -62,6 +63,28 @@ bin/magento module:enable Blackbird_HyvaCmsLibrary
 bin/magento setup:upgrade
 bin/magento cache:flush
 ```
+
+## Upgrading
+
+### To 1.5.0
+
+Saved content keeps rendering without any migration. Rebuild the CSS of your themes (`npm run build`).
+
+**If your theme overrides `elements/video/default.phtml`, update it.** `Video` is now the required field, used on every
+screen, and `Desktop Video` is optional. A template copied from an earlier version renders no video when only `Video` is
+filled. Replace the desktop video line with:
+
+```php
+$desktopVideo = $videoSourceViewModel->extractVideoData($block->getVideoDesktop() ?: $block->getVideo());
+```
+
+**If your theme overrides `elements/mosaic/default.phtml`**, the new `Desktop Image` field (`desktop_image`) is ignored
+until the template reads it: `Image` is shown on every screen. `mobile_image` is deprecated: it is still rendered, and
+only offered in the editor on the mosaics that already use it.
+
+Without overrides, expect visual changes: the templates now follow the native Hyvä CMS components, most visibly on the
+Video and Newsletter elements. Videos are also lazy loaded unless `Lazyload` is disabled, and a video without a link no
+longer shows a default button.
 
 ## Usage
 
