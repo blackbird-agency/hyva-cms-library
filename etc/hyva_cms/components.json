@@ -208,18 +208,18 @@
       "video": {
         "type": "custom_type",
         "custom_type": "file_uploader",
-        "label": "Mobile video",
+        "label": "Video",
         "attributes": {
-          "authorized_extensions": "mp4,avi,webm"
+          "authorized_extensions": "mp4,avi,webm",
+          "required": true
         }
       },
       "video_desktop": {
         "type": "custom_type",
         "custom_type": "file_uploader",
-        "label": "Desktop video",
+        "label": "Desktop Video",
         "attributes": {
-          "authorized_extensions": "mp4,avi,webm",
-          "required": true
+          "authorized_extensions": "mp4,avi,webm"
         }
       },
       "description": {
