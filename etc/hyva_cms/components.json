@@ -31,13 +31,15 @@
   },
   "mosaic": {
     "label": "Mosaic",
+    "description": "Image tile with an optional icon and call to action, and separate mobile and desktop images. The desktop image can be dimmed until hover, and the whole tile can be made clickable. Place several inside Columns to build a mosaic.",
     "category": "Media",
     "icon": "Blackbird_HyvaCmsLibrary::images/components/layout-grid.svg",
     "template": "Blackbird_HyvaCmsLibrary::elements/mosaic/default.phtml",
     "content": {
       "link": {
         "type": "link",
-        "label": "Link"
+        "label": "Link",
+        "translate": true
       },
       "link_appearance": {
         "label": "CTA Appearance",
@@ -61,6 +63,28 @@
           "required": true
         }
       },
+      "loading": {
+        "type": "select",
+        "label": "Loading Strategy",
+        "default_value": "lazy",
+        "attributes": {
+          "comment": "Use High Priority sparingly"
+        },
+        "options": [
+          {
+            "label": "Lazy",
+            "value": "lazy"
+          },
+          {
+            "label": "Eager",
+            "value": "eager"
+          },
+          {
+            "label": "High Priority",
+            "value": "high_priority"
+          }
+        ]
+      },
       "opacity": {
         "type": "boolean",
         "label": "Image opacity (desktop)",
@@ -82,6 +106,11 @@
       "text_color": {
         "type": "color",
         "label": "Text Color"
+      },
+      "content_alignment": {
+        "type": "select",
+        "label": "Content Alignment",
+        "options": "Hyva\\CmsBase\\Model\\Config\\Source\\ContentAlignment"
       }
     },
     "advanced": {

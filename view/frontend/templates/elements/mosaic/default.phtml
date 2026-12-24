@@ -21,7 +21,9 @@ $mosaicIsClickable = $block->getMosaicIsClickable() !== null ? $block->getMosaic
 $image = $block->getData('image');
 $mobileImage = $block->getData('mobile_image') ?: $image;
 $icon = $block->getData('icon');
-$imageLoading = $block->getData('loading') ?? 'lazy';
+$loadingConfig = $block->getData('loading') ?: 'lazy';
+$imageFetchPriority = $loadingConfig === 'high_priority' ? 'high' : null;
+$imageLoading = $loadingConfig === 'high_priority' ? 'eager' : $loadingConfig;
 
 //Styles
 $position  = (string) $block->getContentAlignment() ?: 'center stretch';
@@ -67,6 +69,9 @@ $pictureClasses = 'absolute w-full h-full';
             $block->getResponsiveImageData($image, 'hyva_cms_mosaic_desktop', ['media' => '(min-width: 1024px)'])
         ]);
         $imgTagAttributes = ['alt' => '', 'loading' => $imageLoading, 'class' => $imageClasses];
+        if ($imageFetchPriority) {
+            $imgTagAttributes['fetchpriority'] = $imageFetchPriority;
+        }
         $pictureTagAttributes = ['class' => $pictureClasses];
         ?>
         <?= /** @noEscape */
