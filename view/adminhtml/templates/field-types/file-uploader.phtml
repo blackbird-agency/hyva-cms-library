@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Blackbird\HyvaCmsLibrary\ViewModel\VideoSource;
 use Hyva\CmsLiveviewEditor\ViewModel\Adminhtml\FieldTypes;
 use Hyva\CmsLiveviewEditor\ViewModel\Icons;
 use Hyva\Theme\Model\ViewModelRegistry;
@@ -16,6 +17,8 @@ use Magento\Framework\Escaper;
 $fieldTypes = $viewModels->require(FieldTypes::class);
 /** @var Icons $icons */
 $icons = $viewModels->require(Icons::class);
+/** @var VideoSource $videoSource */
+$videoSource = $viewModels->require(VideoSource::class);
 
 $uid = (string) $block->getData('uid');
 $fieldName = (string) $block->getData('name');
@@ -23,10 +26,10 @@ $inputId = "{$uid}_{$fieldName}";
 $fieldValue = $block->getData('value');
 $fieldValue = is_array($fieldValue) ? $fieldValue : [];
 $fields = [
-    'url' => $fieldValue['url'] ?? null,
+    'url' => isset($fieldValue['url']) ? $videoSource->resolveMediaUrl((string) $fieldValue['url']) : null,
     'filename' => $fieldValue['filename'] ?? null,
     'extension' => $fieldValue['extension'] ?? null,
-    'poster_url' => $fieldValue['poster_url'] ?? null,
+    'poster_url' => isset($fieldValue['poster_url']) ? $videoSource->resolveMediaUrl((string) $fieldValue['poster_url']) : null,
 ];
 
 $attributes = (array) ($block->getData('attributes') ?? []);
