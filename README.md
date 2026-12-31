@@ -67,6 +67,12 @@ bin/magento cache:flush
 
 ## Upgrading
 
+### To 1.5.1
+
+Uploaded videos and their posters are now served from the media URL of the site that displays them, whatever the domain
+they were uploaded from. Content already saved needs no change. When you copy content to another environment, copy
+`pub/media/hyva_cms/` as well: videos are no longer loaded from the original environment.
+
 ### To 1.5.0
 
 Saved content keeps rendering without any migration. Rebuild the CSS of your themes (`npm run build`).
